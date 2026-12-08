@@ -244,11 +244,13 @@ const sortedLessons = computed(() => {
     Checkout
   </button>
 
+
+</div>
+
   <p v-if="orderMessage" class="success-message">
   {{ orderMessage }}
 </p>
 
-</div>
 
   <div v-for="(lesson, index) in cart" :key="index" class="lesson-card">
     <h3>{{ lesson.subject }}</h3>
