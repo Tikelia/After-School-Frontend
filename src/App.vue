@@ -16,6 +16,7 @@ async function fetchLessons() {
       throw new Error('Failed to load lessons')
     }
 
+
     lessons.value = await response.json()
 
   } catch (error) {
@@ -86,6 +87,31 @@ async function checkout() {
       throw new Error(result.message || 'Order failed')
     }
 
+
+        // Update available spaces in MongoDB
+    const lessonsToUpdate = [
+      ...new Map(cart.value.map(lesson => [lesson._id, lesson])).values()
+    ]
+
+    for (const lesson of lessonsToUpdate) {
+      const updateResponse = await fetch(
+        `http://localhost:3000/lessons/${lesson._id}`,
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            spaces: lesson.spaces
+          })
+        }
+      )
+
+  if (!updateResponse.ok) {
+    throw new Error('Lesson spaces could not be updated.')
+  }
+}
+
     orderMessage.value = `Thank you, ${customerName.value}! Your order has been received.`
     cart.value = []
     customerName.value = ''
@@ -97,7 +123,7 @@ async function checkout() {
     console.error('Checkout error:', error)
     orderMessage.value = 'Unable to place your order. Please try again.'
   }
-}
+  }
 
 
 function addToCart(lesson) {
@@ -207,6 +233,10 @@ const sortedLessons = computed(() => {
 <!-- Cart Section -->
 <section v-if="showCart" class="lessons-section">
   <h2>Your Shopping Cart</h2>
+
+  <button @click="showCart = false">
+  Back to Classes
+</button>
 
 <div v-if="cart.length > 0" class="checkout-form">
   <h3>Customer Details</h3>
