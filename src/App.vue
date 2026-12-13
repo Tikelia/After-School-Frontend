@@ -234,9 +234,6 @@ const sortedLessons = computed(() => {
 <section v-if="showCart" class="lessons-section">
   <h2>Your Shopping Cart</h2>
 
-  <button @click="showCart = false">
-  Back to Classes
-</button>
 
 <div v-if="cart.length > 0" class="checkout-form">
   <h3>Customer Details</h3>
