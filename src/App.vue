@@ -7,6 +7,9 @@ const lessons = ref([])
 
 const isLoading = ref(true)
 const errorMessage = ref('')
+const teachers = ref([])
+const selectedTeacher = ref('')
+const teacherLessons = ref([])
 
 async function fetchLessons() {
   try {
@@ -32,8 +35,48 @@ async function fetchLessons() {
 
 onMounted(() => {
   fetchLessons()
+  fetchTeachers()
 })
 
+async function fetchTeachers() {
+  try {
+    const response = await fetch(
+      'https://m01128443-after-school-backend.onrender.com/teachers'
+    )
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch teachers')
+    }
+
+    teachers.value = await response.json()
+  } catch (error) {
+    console.error('Error fetching teachers:', error)
+  }
+}
+
+
+async function fetchTeacherLessons() {
+  if (!selectedTeacher.value) {
+    teacherLessons.value = []
+    return
+  }
+
+  try {
+    const [firstName, lastName] = selectedTeacher.value.split('|')
+
+    const response = await fetch(
+      `https://m01128443-after-school-backend.onrender.com/teachers/${encodeURIComponent(firstName)}/${encodeURIComponent(lastName)}`
+    )
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch teacher lessons')
+    }
+
+    teacherLessons.value = await response.json()
+  } catch (error) {
+    console.error('Error fetching teacher lessons:', error)
+  }
+}
 
 
 // Which lesson attribute should we sort by?
@@ -114,6 +157,7 @@ async function checkout() {
       customerName: customerName.value.trim(),
       customerPhone: customerPhone.value,
       lessons: cart.value.map(lesson => ({
+        lessonId: lesson._id,
         subject: lesson.subject,
         price: lesson.price
       })),
@@ -274,8 +318,41 @@ const sortedLessons = computed(() => {
 </section>
 
 
+<!-- Teachers Section -->
+<section class="teacher-section">
+  <h2>Find Lessons by Teacher</h2>
+
+  <select v-model="selectedTeacher" @change="fetchTeacherLessons">
+    <option value="">Select a teacher</option>
+
+    <option
+      v-for="teacher in teachers"
+      :key="teacher.firstName + teacher.lastName"
+      :value="teacher.firstName + '|' + teacher.lastName"
+    >
+      {{ teacher.firstName }} {{ teacher.lastName }}
+    </option>
+  </select>
+
+  <div v-if="selectedTeacher">
+    <h3>Lessons taught</h3>
+
+    <p v-if="teacherLessons.length === 0">
+      No lessons found for this teacher.
+    </p>
+
+    <ul v-else>
+      <li v-for="lesson in teacherLessons" :key="lesson._id">
+        {{ lesson.subject }} — {{ lesson.location }}
+      </li>
+    </ul>
+  </div>
+</section>
+
+
+
 <!-- Cart Section -->
-<section v-if="showCart" class="lessons-section">
+<section v-if="showCart" class="lessons-section">  
   <h2>Your Shopping Cart</h2>
 
 
