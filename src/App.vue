@@ -10,7 +10,7 @@ const errorMessage = ref('')
 
 async function fetchLessons() {
   try {
-    const response = await fetch('http://localhost:3000/lessons')
+    const response = await fetch('https://after-school-backend-8hgm.onrender.com/lessons')
 
     if (!response.ok) {
       throw new Error('Failed to load lessons')
@@ -73,7 +73,7 @@ async function checkout() {
       total: cart.value.reduce((sum, lesson) => sum + lesson.price, 0)
     }
 
-    const response = await fetch('http://localhost:3000/orders', {
+    const response = await fetch('https://after-school-backend-8hgm.onrender.com/orders', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
@@ -95,7 +95,7 @@ async function checkout() {
 
     for (const lesson of lessonsToUpdate) {
       const updateResponse = await fetch(
-        `http://localhost:3000/lessons/${lesson._id}`,
+        `https://after-school-backend-8hgm.onrender.com/lessons/${lesson._id}`,
         {
           method: 'PUT',
           headers: {
@@ -304,12 +304,12 @@ const sortedLessons = computed(() => {
       >
     <img
       v-if="lesson.image"
-      :src="`http://localhost:3000/images/${encodeURIComponent(lesson.image)}`"
+      :src="`https://after-school-backend-8hgm.onrender.com/images/${encodeURIComponent(lesson.image)}`"
       :alt="`${lesson.subject} class`"
       class="lesson-image"
     />
 
-    <div class="lesson-icon">{{ lesson.icon }}</div>
+
             <h3>{{ lesson.subject }}</h3>
 
             <p> {{ lesson.location }}</p>
