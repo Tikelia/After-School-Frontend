@@ -10,7 +10,7 @@ const errorMessage = ref('')
 
 async function fetchLessons() {
   try {
-    const response = await fetch('https://after-school-backend-8hgm.onrender.com/lessons')
+    const response = await fetch('https://m01128443-after-school-backend.onrender.com/lessons')
 
     if (!response.ok) {
       throw new Error('Failed to load lessons')
@@ -18,6 +18,8 @@ async function fetchLessons() {
 
 
     lessons.value = await response.json()
+    
+    searchResults.value = lessons.value
 
   } catch (error) {
     console.error('Error fetching lessons:', error)
@@ -40,6 +42,51 @@ const sortBy = ref('subject')
 // Which direction should we sort?
 const sortOrder = ref('asc')
 const searchQuery = ref('')
+
+const searchResults = ref([])
+
+
+let searchTimeout
+let latestSearchRequest = 0
+
+async function searchLessons() {
+  clearTimeout(searchTimeout)
+
+  const search = searchQuery.value.trim()
+  const requestId = ++latestSearchRequest
+
+  if (!search) {
+    searchResults.value = lessons.value
+    return
+  }
+
+  searchTimeout = setTimeout(async () => {
+    try {
+      const response = await fetch(
+        `https://m01128443-after-school-backend.onrender.com/search/${encodeURIComponent(search)}`
+      )
+
+      if (!response.ok) {
+        throw new Error('Search failed')
+      }
+
+      const results = await response.json()
+
+      // Ignore an older response if a newer search was made
+      if (requestId === latestSearchRequest) {
+        searchResults.value = results
+        errorMessage.value = ''
+      }
+
+    } catch (error) {
+      if (requestId === latestSearchRequest) {
+        console.error('Search error:', error)
+        errorMessage.value = 'Unable to search lessons. Please try again.'
+      }
+    }
+  }, 300)
+}
+
 
 // Stores the lessons added to the cart
 const cart = ref([])
@@ -73,7 +120,7 @@ async function checkout() {
       total: cart.value.reduce((sum, lesson) => sum + lesson.price, 0)
     }
 
-    const response = await fetch('https://after-school-backend-8hgm.onrender.com/orders', {
+    const response = await fetch('https://m01128443-after-school-backend.onrender.com/orders', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
@@ -95,7 +142,7 @@ async function checkout() {
 
     for (const lesson of lessonsToUpdate) {
       const updateResponse = await fetch(
-        `https://after-school-backend-8hgm.onrender.com/lessons/${lesson._id}`,
+        `https://m01128443-after-school-backend.onrender.com/lessons/${lesson._id}`,
         {
           method: 'PUT',
           headers: {
@@ -148,12 +195,7 @@ function removeFromCart(index) {
 
 
 const sortedLessons = computed(() => {
-  const search = searchQuery.value.toLowerCase()
-
-  const filtered = lessons.value.filter(lesson =>
-    lesson.subject.toLowerCase().includes(search) ||
-    lesson.location.toLowerCase().includes(search)
-  )
+  const filtered = [...searchResults.value]
 
   filtered.sort((a, b) => {
     const first = a[sortBy.value]
@@ -207,11 +249,13 @@ const sortedLessons = computed(() => {
 
       <!-- Search and sorting -->
       <section class="controls">
-    <input
-      type="text"
-      v-model="searchQuery"
-      placeholder="Search for a class..."
-    />
+        <input
+          type="text"
+          v-model="searchQuery"
+          @input="searchLessons"
+          placeholder="Search for a class..."
+        />
+
 
 <select v-model="sortBy">
   <option value="subject">Sort by Subject</option>
@@ -304,7 +348,7 @@ const sortedLessons = computed(() => {
       >
     <img
       v-if="lesson.image"
-      :src="`https://after-school-backend-8hgm.onrender.com/images/${encodeURIComponent(lesson.image)}`"
+      :src="`https://m01128443-after-school-backend.onrender.com/images/${encodeURIComponent(lesson.image)}`"
       :alt="`${lesson.subject} class`"
       class="lesson-image"
     />
